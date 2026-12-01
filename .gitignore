@@ -1,0 +1,3 @@
+node_modules/
+.recallguard/events.jsonl
+.recallguard/*.tmp

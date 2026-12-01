@@ -1,0 +1,37 @@
+{
+  "name": "recallguard",
+  "version": "1.0.0",
+  "description": "Anti-Amnesia & Diff-Aware Regression Firewall for AI Coding Agents (CLI + Web UI + Portable Agent Skill)",
+  "type": "module",
+  "bin": {
+    "recallguard": "./bin/recallguard.mjs"
+  },
+  "scripts": {
+    "start": "node ./bin/recallguard.mjs ui",
+    "ui": "node ./bin/recallguard.mjs ui",
+    "check": "node ./bin/recallguard.mjs check",
+    "doctor": "node ./bin/recallguard.mjs doctor",
+    "mine": "node ./bin/recallguard.mjs mine"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "ai-memory",
+    "llm",
+    "regression-guard",
+    "coding-agents",
+    "antigravity-skill",
+    "context-rot"
+  ],
+  "author": "Sunil",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sunil56224972/RecallGaurd.git"
+  },
+  "homepage": "https://github.com/Sunil56224972/RecallGaurd#readme",
+  "bugs": {
+    "url": "https://github.com/Sunil56224972/RecallGaurd/issues"
+  },
+  "license": "MIT"
+}

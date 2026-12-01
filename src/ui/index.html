@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="carbon">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>recallguard — workbench</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root,
+    [data-theme="carbon"] {
+      --bg-app: #0a0a0b;
+      --bg-panel: #101012;
+      --bg-subtle: #151518;
+      --bg-hover: #1b1b1f;
+      --bg-active: #202025;
+      --bg-input: #0c0c0e;
+      --border: #222227;
+      --border-strong: #323239;
+      --text-main: #ececef;
+      --text-code: #c9cad1;
+      --text-secondary: #8d8e97;
+      --text-faint: #585962;
+      --focus-ring: #6e6f78;
+      --dot-crit: #a86c62;
+      --dot-warn: #998667;
+      --dot-info: #52535c;
+      --dot-clean: #767880;
+    }
+
+    [data-theme="paper"] {
+      --bg-app: #f2f1ed;
+      --bg-panel: #faf9f6;
+      --bg-subtle: #ebe9e2;
+      --bg-hover: #e2dfd7;
+      --bg-active: #d9d5cb;
+      --bg-input: #ffffff;
+      --border: #d5d2c8;
+      --border-strong: #b0aca0;
+      --text-main: #161618;
+      --text-code: #2c2d30;
+      --text-secondary: #585960;
+      --text-faint: #85868e;
+      --focus-ring: #6e6e77;
+      --dot-crit: #965247;
+      --dot-warn: #856f49;
+      --dot-info: #8a8b94;
+      --dot-clean: #666870;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    code, pre, .mono {
+      font-family: "IBM Plex Mono", Consolas, "Cascadia Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top bar */
+    .topbar {
+      height: 40px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      user-select: none;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand {
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 600;
+      font-size: 12.5px;
+      letter-spacing: -0.02em;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-mark {
+      width: 7px;
+      height: 7px;
+      background: var(--text-main);
+      display: inline-block;
+    }
+
+    .sep {
+      color: var(--text-faint);
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    .workspace-path {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 440px;
+    }
+
+    .status-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      color: var(--text-faint);
+      padding-left: 4px;
+    }
+
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--dot-clean);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-crit { background: var(--dot-crit); }
+    .dot-warn { background: var(--dot-warn); }
+    .dot-info { background: var(--dot-info); }
+    .dot-clean { background: var(--dot-clean); }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Shell layout */
+    .shell {
+      display: grid;
+      grid-template-columns: 208px 1fr;
+      height: calc(100vh - 40px);
+    }
+
+    /* Left navigation rail */
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 10px 8px;
+      overflow-y: auto;
+    }
+
+    .nav-group-label {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-faint);
+      padding: 6px 8px 5px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 400;
+      padding: 6px 8px;
+      border-radius: 2px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      margin-bottom: 1px;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .nav-btn.active {
+      background: var(--bg-active);
+      border-color: var(--border);
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    .nav-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-icon {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      stroke-width: 1.5;
+      fill: none;
+      opacity: 0.75;
+      flex-shrink: 0;
+    }
+
+    .nav-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      color: var(--text-faint);
+    }
+
+    .kbd {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      padding: 1px 4px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-faint);
+      border-radius: 2px;
+      line-height: 1.2;
+    }
+
+    .sidebar-stats {
+      border-top: 1px solid var(--border);
+      padding: 10px 8px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 12px;
+    }
+
+    .stat-label {
+      color: var(--text-faint);
+    }
+
+    .stat-val {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .sidebar-actions {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+    }
+
+    .btn-primary {
+      background: var(--text-main);
+      color: var(--bg-app);
+      border-color: var(--text-main);
+    }
+
+    .btn-primary .kbd {
+      background: transparent;
+      border-color: rgba(128, 128, 128, 0.35);
+      color: inherit;
+      opacity: 0.75;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.88;
+      background: var(--text-main);
+    }
+
+    .btn-quiet {
+      color: var(--text-secondary);
+      border-color: var(--border);
+      background: transparent;
+    }
+
+    .btn-quiet:hover {
+      color: var(--text-main);
+      border-color: var(--border-strong);
+      background: var(--bg-hover);
+    }
+
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 6px 8px;
+      border-radius: 2px;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--focus-ring);
+    }
+
+    textarea.code-input {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text-code);
+      resize: vertical;
+    }
+
+    /* Neutral tags & severity labels */
+    .tag-neutral {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      padding: 1px 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border-radius: 2px;
+    }
+
+    .sev-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .sev-label.is-crit {
+      color: var(--text-main);
+    }
+
+    /* Main workspace pane */
+    .main-area {
+      height: 100%;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .view {
+      display: none;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .view.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pane-header {
+      min-height: 44px;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-panel);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pane-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .pane-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+
+    .pane-subtitle {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      color: var(--text-faint);
+    }
+
+    .pane-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Split layout for Rules view */
+    .rules-split {
+      display: grid;
+      grid-template-columns: 1fr;
+      height: calc(100% - 45px);
+      overflow: hidden;
+    }
+
+    .rules-split.drawer-open {
+      grid-template-columns: 1fr 410px;
+    }
+
+    .table-scroll {
+      overflow-y: auto;
+      height: 100%;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .data-table th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 7px 14px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10.5px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-faint);
+      white-space: nowrap;
+    }
+
+    .data-table td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      font-size: 12.5px;
+    }
+
+    .data-table tbody tr {
+      cursor: pointer;
+    }
+
+    .data-table tbody tr:hover {
+      background: var(--bg-hover);
+    }
+
+    .data-table tbody tr.selected {
+      background: var(--bg-active);
+    }
+
+    .rule-title-cell {
+      font-weight: 500;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .rule-why-preview {
+      color: var(--text-secondary);
+      font-size: 12px;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Structured monochrome code chips */
+    .chip-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    .code-chip {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      border-radius: 2px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11px;
+      max-width: 280px;
+      overflow: hidden;
+    }
+
+    .code-chip-prefix {
+      padding: 1px 5px;
+      color: var(--text-faint);
+      border-right: 1px solid var(--border);
+      background: var(--bg-panel);
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .code-chip-body {
+      padding: 1px 6px;
+      color: var(--text-code);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Inspector Drawer */
+    .inspector {
+      display: none;
+      border-left: 1px solid var(--border);
+      background: var(--bg-panel);
+      height: 100%;
+      overflow-y: auto;
+      padding: 14px 16px 24px;
+    }
+
+    .rules-split.drawer-open .inspector {
+      display: block;
+    }
+
+    .inspector-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .field-group {
+      margin-bottom: 11px;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .field-hint {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10.5px;
+      color: var(--text-faint);
+      font-weight: 400;
+    }
+
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Scrollable standard content body */
+    .content-scroll {
+      padding: 16px;
+      overflow-y: auto;
+      height: calc(100% - 45px);
+    }
+
+    .panel-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      margin-bottom: 14px;
+    }
+
+    .panel-box-head {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .panel-box-body {
+      padding: 12px;
+    }
+
+    /* Diff workbench */
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .diagnostic-card {
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      border-left: 2px solid var(--dot-crit);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .diagnostic-card.warn {
+      border-left-color: var(--dot-warn);
+    }
+
+    .diag-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .diag-loc {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .diag-code {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      padding: 6px 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-code);
+      margin: 6px 0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .diag-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .diag-fix {
+      font-size: 12px;
+      color: var(--text-main);
+      margin-top: 5px;
+      font-family: "IBM Plex Mono", monospace;
+    }
+
+    .pass-banner {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-left: 2px solid var(--text-secondary);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+    }
+
+    /* Context brief output */
+    pre.stdout-block {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.55;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      color: var(--text-code);
+    }
+
+    .meter-track {
+      height: 4px;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin-top: 7px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      background: var(--text-secondary);
+    }
+
+    /* Toast status line */
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      right: 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 12px;
+      padding: 7px 12px;
+      border-radius: 2px;
+      display: none;
+      z-index: 99;
+    }
+
+    .toast.visible {
+      display: block;
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+    }
+
+    @media (max-width: 960px) {
+      .shell {
+        grid-template-columns: 170px 1fr;
+      }
+      .rules-split.drawer-open {
+        grid-template-columns: 1fr;
+      }
+      .sandbox-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Command Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <span>recallguard</span>
+      </div>
+      <span class="sep">/</span>
+      <span class="workspace-path" id="topWorkspacePath">loading...</span>
+      <span class="status-inline" id="topGitStatus">
+        <span class="dot" id="topGitDot"></span>
+        <span id="topGitText">checking</span>
+      </span>
+    </div>
+    <div class="topbar-right">
+      <button class="btn" id="btnQuickCheck" title="Scan working tree git diff (Shortcut: c)">
+        <span>Check diff</span>
+        <span class="kbd">c</span>
+      </button>
+      <button class="btn btn-primary" id="btnNewRule" title="Add regression rule (Shortcut: n)">
+        <span>New rule</span>
+        <span class="kbd">n</span>
+      </button>
+      <button class="btn btn-ghost mono" id="btnThemeToggle" title="Switch Carbon / Paper theme">carbon</button>
+    </div>
+  </header>
+
+  <div class="shell">
+    <!-- Left Rail -->
+    <aside class="sidebar">
+      <div>
+        <div class="nav-group-label">Workspace</div>
+        <button class="nav-btn active" data-view="rules">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 16 16"><path d="M2.5 3.5h11M2.5 8h11M2.5 12.5h7"/></svg>
+            <span>Rules</span>
+          </span>
+          <span class="nav-meta"><span id="navRulesCount">0</span><span class="kbd">1</span></span>
+        </button>
+
+        <button class="nav-btn" data-view="workbench">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 16 16"><path d="M5 3L2 6l3 3M11 7l3 3-3 3M9.5 2.5l-3 11"/></svg>
+            <span>Diff Workbench</span>
+          </span>
+          <span class="nav-meta"><span id="navDirtyCount">0</span><span class="kbd">2</span></span>
+        </button>
+
+        <button class="nav-btn" data-view="brief">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="1"/><path d="M5 6h6M5 9h4"/></svg>
+            <span>Context Brief</span>
+          </span>
+          <span class="nav-meta"><span class="kbd">3</span></span>
+        </button>
+
+        <button class="nav-btn" data-view="miner">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 16 16"><circle cx="5" cy="4" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="11" cy="8" r="1.8"/><path d="M5 5.8v4.4M6.8 4.5C9 5 9.2 6.2 9.5 7"/></svg>
+            <span>Git Log Miner</span>
+          </span>
+          <span class="nav-meta"><span class="kbd">4</span></span>
+        </button>
+
+        <button class="nav-btn" data-view="diagnostics">
+          <span class="nav-btn-left">
+            <svg class="nav-icon" viewBox="0 0 16 16"><path d="M2 8.5h3l2-5 2.5 9 2-4H14"/></svg>
+            <span>Diagnostics</span>
+          </span>
+          <span class="nav-meta"><span id="navHealthBadge">100</span><span class="kbd">5</span></span>
+        </button>
+      </div>
+
+      <div>
+        <div class="sidebar-stats">
+          <div class="stat-row">
+            <span class="stat-label">Vault</span>
+            <span class="stat-val">.recallguard/</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Blocked</span>
+            <span class="stat-val" id="statTotalHits">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Token delta</span>
+            <span class="stat-val" id="statSavingsPct">-0%</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Integrity</span>
+            <span class="stat-val" id="statIntegrity">100/100</span>
+          </div>
+        </div>
+
+        <div class="sidebar-actions">
+          <button class="btn btn-quiet" id="btnInstallHook" style="width:100%; justify-content:center;">Install git pre-commit</button>
+          <button class="btn btn-ghost" id="btnSeedStarter" style="width:100%; justify-content:center;">Load starter rules</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <!-- VIEW 1: RULES -->
+      <section class="view active" id="view-rules">
+        <div class="pane-header">
+          <div class="pane-title-wrap">
+            <h1 class="pane-title">Rules &amp; Invariants</h1>
+            <span class="pane-subtitle" id="rulesSummaryText">0 active</span>
+          </div>
+          <div class="pane-controls">
+            <input type="text" id="ruleFilterInput" placeholder="Filter rules... (/)" style="width: 220px;" />
+            <select id="ruleSeverityFilter" style="width: 122px;">
+              <option value="all">All levels</option>
+              <option value="critical">crit only</option>
+              <option value="warning">warn only</option>
+              <option value="info">info only</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rules-split" id="rulesSplit">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width:94px;">ID</th>
+                  <th style="width:76px;">Level</th>
+                  <th>Rule &amp; Rationale</th>
+                  <th style="width:185px;">Scope</th>
+                  <th style="width:290px;">Constraints</th>
+                  <th style="width:56px; text-align:right;">Hits</th>
+                </tr>
+              </thead>
+              <tbody id="rulesTableBody"></tbody>
+            </table>
+          </div>
+
+          <!-- Right-hand Inspector / Editor -->
+          <aside class="inspector" id="ruleInspector">
+            <div class="inspector-head">
+              <span class="mono" id="inspectorModeTitle" style="font-weight:500;">New Rule</span>
+              <button class="btn btn-ghost mono" id="btnCloseInspector">esc</button>
+            </div>
+
+            <form id="ruleForm">
+              <input type="hidden" id="formRuleId" />
+              <div class="field-group">
+                <label class="field-label">Title <span class="field-hint">required</span></label>
+                <input type="text" id="formTitle" required placeholder="e.g. Sequential execution for webhook batches" />
+              </div>
+
+              <div class="field-row-2 field-group">
+                <div>
+                  <label class="field-label">Level</label>
+                  <select id="formSeverity">
+                    <option value="critical">crit (blocks diff)</option>
+                    <option value="warning">warn</option>
+                    <option value="info">info (brief only)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Kind</label>
+                  <select id="formType">
+                    <option value="bug-regression">bug-regression</option>
+                    <option value="sacred-invariant">sacred-invariant</option>
+                    <option value="architecture-why">architecture-why</option>
+                    <option value="gotcha">gotcha</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">
+                  <span>Scope</span>
+                  <span class="field-hint">comma-separated globs</span>
+                </label>
+                <input type="text" class="mono" id="formScope" placeholder="src/auth/**, src/server.mjs" value="**" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">
+                  <span>Rationale</span>
+                  <span class="field-hint">why this invariant exists</span>
+                </label>
+                <textarea id="formWhy" rows="3" placeholder="Root cause that is not obvious from reading the file alone."></textarea>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">
+                  <span>Deny pattern (+ lines)</span>
+                  <label style="display:inline-flex; align-items:center; gap:4px; font-weight:400; cursor:pointer;">
+                    <input type="checkbox" id="formIsRegex" />
+                    <span class="mono" style="font-size:11px;">regex</span>
+                  </label>
+                </label>
+                <input type="text" class="mono" id="formAntiPattern" placeholder="e.g. Promise.all(events.map" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">
+                  <span>Keep symbol (- lines)</span>
+                  <span class="field-hint">blocks removal</span>
+                </label>
+                <input type="text" class="mono" id="formSacredAnchor" placeholder="e.g. export function compileMatcher(" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label">Preferred pattern</label>
+                <textarea id="formSafeApproach" rows="2" placeholder="Recommended implementation pattern."></textarea>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; gap:8px; margin-top:14px;">
+                <button type="submit" class="btn btn-primary" id="btnSaveRule">Save rule</button>
+                <button type="button" class="btn btn-quiet" id="btnDeleteRule" style="display:none;">Delete</button>
+              </div>
+            </form>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DIFF WORKBENCH -->
+      <section class="view" id="view-workbench">
+        <div class="pane-header">
+          <div class="pane-title-wrap">
+            <h1 class="pane-title">Diff Workbench</h1>
+            <span class="pane-subtitle">working tree &amp; dry-run patch evaluation</span>
+          </div>
+          <div class="pane-controls">
+            <button class="btn btn-primary" id="btnRunLiveGitCheck">Scan working tree</button>
+          </div>
+        </div>
+
+        <div class="content-scroll">
+          <!-- Live Git Diff Result Box -->
+          <div class="panel-box">
+            <div class="panel-box-head">
+              <span>Working Tree (<code class="mono">git diff HEAD</code>)</span>
+              <span class="tag-neutral" id="liveCheckStatusPill">idle</span>
+            </div>
+            <div class="panel-box-body" id="liveCheckOutput">
+              <span style="color:var(--text-secondary);">Run "Scan working tree" or press <span class="kbd">c</span> to evaluate modified repository files.</span>
+            </div>
+          </div>
+
+          <!-- Patch Sandbox -->
+          <div class="panel-box">
+            <div class="panel-box-head">
+              <span>Dry-Run Patch Evaluator</span>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <span class="mono" style="font-size:11px; color:var(--text-faint);">Presets:</span>
+                <button class="btn btn-quiet" data-fixture="regex">RegExp() without fallback</button>
+                <button class="btn btn-quiet" data-fixture="winpath">Remove Win32 slash norm</button>
+                <button class="btn btn-quiet" data-fixture="webhook">Promise.all webhook batch</button>
+              </div>
+            </div>
+            <div class="panel-box-body">
+              <div style="display:flex; gap:10px; align-items:flex-end;">
+                <div style="flex:1;">
+                  <label class="field-label">File path</label>
+                  <input type="text" class="mono" id="simFilePath" value="src/engine.mjs" />
+                </div>
+                <button class="btn btn-primary" id="btnRunSimulation" style="height:31px;">Evaluate patch</button>
+              </div>
+
+              <div class="sandbox-grid">
+                <div>
+                  <label class="field-label">Before</label>
+                  <textarea class="code-input" id="simBefore" rows="7">export function compileMatcher(pattern, isRegex = false) {
+  const matcher = safeCompile(pattern, isRegex);
+  return matcher;
+}</textarea>
+                </div>
+                <div>
+                  <label class="field-label">After</label>
+                  <textarea class="code-input" id="simAfter" rows="7">// Refactored matcher for brevity
+export function fastMatch(guard, line) {
+  return new RegExp(guard.antiPattern).test(line);
+}</textarea>
+                </div>
+              </div>
+
+              <div id="simResultContainer" style="margin-top:12px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: CONTEXT BRIEF -->
+      <section class="view" id="view-brief">
+        <div class="pane-header">
+          <div class="pane-title-wrap">
+            <h1 class="pane-title">Context Brief</h1>
+            <span class="pane-subtitle">stdout payload injected before file edits</span>
+          </div>
+        </div>
+
+        <div class="content-scroll">
+          <div class="panel-box">
+            <div class="panel-box-head">
+              <span>Target Paths</span>
+              <span class="mono" id="briefCliCmd" style="font-size:11px; color:var(--text-faint);">node bin/recallguard.mjs brief src/store.mjs</span>
+            </div>
+            <div class="panel-box-body">
+              <div style="display:flex; gap:8px;">
+                <input type="text" class="mono" id="briefFilesInput" value="src/store.mjs" placeholder="src/store.mjs, src/server.mjs" />
+                <button class="btn btn-primary" id="btnCompileBrief">Compile</button>
+                <button class="btn btn-quiet" id="btnCopyBrief">Copy</button>
+              </div>
+
+              <div style="margin-top:12px; display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;">
+                <div style="padding:8px 10px; border:1px solid var(--border); background:var(--bg-subtle);">
+                  <div class="field-hint">MATCHED RULES</div>
+                  <div class="mono" style="font-size:15px; font-weight:500; margin-top:2px;" id="briefMatchedStat">-</div>
+                </div>
+                <div style="padding:8px 10px; border:1px solid var(--border); background:var(--bg-subtle);">
+                  <div class="field-hint">BRIEF TOKENS</div>
+                  <div class="mono" style="font-size:15px; font-weight:500; margin-top:2px;" id="briefTokensStat">-</div>
+                </div>
+                <div style="padding:8px 10px; border:1px solid var(--border); background:var(--bg-subtle);">
+                  <div class="field-hint">CONTEXT REDUCTION</div>
+                  <div class="mono" style="font-size:15px; font-weight:500; color:var(--text-main); margin-top:2px;" id="briefSavingsStat">-</div>
+                  <div class="meter-track"><div class="meter-fill" id="briefSavingsBar" style="width:0%"></div></div>
+                </div>
+              </div>
+
+              <div style="margin-top:12px;">
+                <label class="field-label">Markdown stdout</label>
+                <pre class="stdout-block mono" id="briefMarkdownOut">Loading...</pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: GIT LOG MINER -->
+      <section class="view" id="view-miner">
+        <div class="pane-header">
+          <div class="pane-title-wrap">
+            <h1 class="pane-title">Git Log Miner</h1>
+            <span class="pane-subtitle">extract rules from historical fix &amp; revert commits</span>
+          </div>
+          <div class="pane-controls">
+            <button class="btn btn-quiet" id="btnScanGitHistory">Scan commits</button>
+            <button class="btn btn-primary" id="btnImportAllMined">Import all</button>
+          </div>
+        </div>
+
+        <div class="content-scroll">
+          <div class="panel-box">
+            <div class="panel-box-head">
+              <span>Candidates</span>
+              <span class="mono" style="font-size:11px; color:var(--text-faint);" id="minerStatusLabel">idle</span>
+            </div>
+            <div id="minerTableWrap">
+              <div class="empty-state">Click "Scan commits" to inspect <code class="mono">git log</code> for historical fixes and reverts.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: DIAGNOSTICS -->
+      <section class="view" id="view-diagnostics">
+        <div class="pane-header">
+          <div class="pane-title-wrap">
+            <h1 class="pane-title">Diagnostics &amp; Event Log</h1>
+            <span class="pane-subtitle">path existence, anchor verification, and local audit history</span>
+          </div>
+          <div class="pane-controls">
+            <button class="btn btn-quiet" id="btnRunDoctor">Re-check</button>
+          </div>
+        </div>
+
+        <div class="content-scroll">
+          <div class="panel-box">
+            <div class="panel-box-head">
+              <span>Filesystem &amp; Anchor Integrity (<code class="mono">doctor</code>)</span>
+              <span class="tag-neutral" id="doctorScorePill">100/100</span>
+            </div>
+            <div class="panel-box-body" id="doctorIssuesBody"></div>
+          </div>
+
+          <div class="panel-box">
+            <div class="panel-box-head">
+              <span>Event Log (<code class="mono">.recallguard/events.jsonl</code>)</span>
+              <span class="mono" style="font-size:11px; color:var(--text-faint);" id="eventsCountLabel">0 events</span>
+            </div>
+            <div style="overflow-x:auto;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width:175px;">Timestamp</th>
+                    <th style="width:165px;">Event</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="eventsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      overview: null,
+      memories: [],
+      selectedRuleId: null,
+      activeView: 'rules',
+      minedCandidates: [],
+    };
+
+    const FIXTURES = {
+      regex: {
+        filePath: 'src/engine.mjs',
+        before: `export function compileMatcher(pattern, isRegex = false) {\n  if (!pattern) return null;\n  return safeCompile(pattern, isRegex);\n}`,
+        after: `// Simplified helper\nexport function fastMatch(guard, line) {\n  return new RegExp(guard.antiPattern).test(line);\n}`,
+      },
+      winpath: {
+        filePath: 'src/store.mjs',
+        before: `export function normalizeRelPath(p) {\n  if (!p) return '';\n  return String(p).replace(/\\\\/g, '/').trim();\n}`,
+        after: `export function normalizeRelPath(p) {\n  return String(p || '').trim();\n}`,
+      },
+      webhook: {
+        filePath: 'src/webhooks/stripe.mjs',
+        before: `export async function handleBatch(events) {\n  for (const ev of events) {\n    await processWebhook(ev);\n  }\n}`,
+        after: `export async function handleBatch(events) {\n  await Promise.all(events.map((ev) => processWebhook(ev)));\n}`,
+      },
+    };
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function shortSev(sev) {
+      if (sev === 'critical') return 'crit';
+      if (sev === 'warning') return 'warn';
+      return 'info';
+    }
+
+    function sevDotClass(sev) {
+      if (sev === 'critical') return 'dot-crit';
+      if (sev === 'warning') return 'dot-warn';
+      return 'dot-info';
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('visible'), 2400);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function switchView(viewName) {
+      state.activeView = viewName;
+      document.querySelectorAll('.nav-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.view === viewName);
+      });
+      document.querySelectorAll('.view').forEach((v) => {
+        v.classList.toggle('active', v.id === `view-${viewName}`);
+      });
+      if (viewName === 'brief') runBriefPreview();
+      if (viewName === 'miner' && state.minedCandidates.length === 0) scanGitLog(false);
+    }
+
+    function renderOverview() {
+      const ov = state.overview;
+      if (!ov) return;
+      state.memories = ov.memories || [];
+
+      document.getElementById('topWorkspacePath').textContent = ov.workspace.replace(/\\/g, '/');
+      const gitDot = document.getElementById('topGitDot');
+      const gitText = document.getElementById('topGitText');
+      if (!ov.liveCheck.hasGit) {
+        gitText.textContent = 'no git';
+        gitDot.className = 'dot dot-warn';
+      } else if (ov.dirtyFilesCount === 0) {
+        gitText.textContent = 'clean';
+        gitDot.className = 'dot dot-clean';
+      } else if (!ov.liveCheck.passed) {
+        gitText.textContent = `${ov.liveCheck.criticalCount} blocked`;
+        gitDot.className = 'dot dot-crit';
+      } else {
+        gitText.textContent = `${ov.dirtyFilesCount} modified`;
+        gitDot.className = 'dot dot-warn';
+      }
+
+      document.getElementById('navRulesCount').textContent = state.memories.length;
+      document.getElementById('navDirtyCount').textContent = ov.dirtyFilesCount;
+      document.getElementById('navHealthBadge').textContent = `${ov.doctor.healthScore}`;
+
+      document.getElementById('statTotalHits').textContent = ov.doctor.totalHits;
+      document.getElementById('statSavingsPct').textContent = `-${ov.tokenEfficiency.savingsPct}%`;
+      document.getElementById('statIntegrity').textContent = `${ov.doctor.healthScore}/100`;
+
+      renderRulesTable();
+      renderDiagnostics(ov.doctor, ov.events);
+    }
+
+    function renderRulesTable() {
+      const query = document.getElementById('ruleFilterInput').value.trim().toLowerCase();
+      const sevFilter = document.getElementById('ruleSeverityFilter').value;
+
+      const filtered = state.memories.filter((m) => {
+        if (sevFilter !== 'all' && m.severity !== sevFilter) return false;
+        if (!query) return true;
+        const hay = [
+          m.id,
+          m.title,
+          m.why,
+          m.antiPattern,
+          m.sacredAnchor,
+          ...(m.scope || []),
+          ...(m.tags || []),
+        ]
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(query);
+      });
+
+      document.getElementById('rulesSummaryText').textContent =
+        `${filtered.length} / ${state.memories.length}`;
+
+      const tbody = document.getElementById('rulesTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No matching rules. Press <span class="kbd">n</span> to add one.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((m) => {
+          const chips = [];
+          if (m.antiPattern) {
+            chips.push(
+              `<span class="code-chip" title="Forbidden in added (+) lines"><span class="code-chip-prefix">deny</span><span class="code-chip-body">${esc(
+                m.antiPatternIsRegex ? `/${m.antiPattern}/` : m.antiPattern
+              )}</span></span>`
+            );
+          }
+          if (m.sacredAnchor) {
+            chips.push(
+              `<span class="code-chip" title="Required line/symbol"><span class="code-chip-prefix">keep</span><span class="code-chip-body">${esc(
+                m.sacredAnchor
+              )}</span></span>`
+            );
+          }
+          if (chips.length === 0) {
+            chips.push(`<span class="mono" style="color:var(--text-faint); font-size:11px;">brief-only</span>`);
+          }
+
+          const selected = state.selectedRuleId === m.id ? 'selected' : '';
+          return `
+            <tr class="${selected}" data-rule-id="${esc(m.id)}">
+              <td class="mono" style="color:var(--text-faint); font-size:11.5px;">${esc(m.id)}</td>
+              <td>
+                <span class="sev-label ${m.severity === 'critical' ? 'is-crit' : ''}">
+                  <span class="dot ${sevDotClass(m.severity)}"></span>
+                  <span>${shortSev(m.severity)}</span>
+                </span>
+              </td>
+              <td>
+                <div class="rule-title-cell">${esc(m.title)}</div>
+                <div class="rule-why-preview">${esc(m.why || m.safeApproach || '')}</div>
+              </td>
+              <td class="mono" style="font-size:11.5px; color:var(--text-secondary);">${esc((m.scope || []).join(', '))}</td>
+              <td><div class="chip-stack">${chips.join('')}</div></td>
+              <td class="mono" style="text-align:right; color:var(--text-secondary);">${Number(m.hits || 0)}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      tbody.querySelectorAll('tr[data-rule-id]').forEach((row) => {
+        row.addEventListener('click', () => openRuleEditor(row.dataset.ruleId));
+      });
+    }
+
+    function openRuleEditor(ruleId = null) {
+      const split = document.getElementById('rulesSplit');
+      split.classList.add('drawer-open');
+      state.selectedRuleId = ruleId;
+      renderRulesTable();
+
+      const delBtn = document.getElementById('btnDeleteRule');
+      if (!ruleId) {
+        document.getElementById('inspectorModeTitle').textContent = 'New Rule';
+        document.getElementById('formRuleId').value = '';
+        document.getElementById('formTitle').value = '';
+        document.getElementById('formSeverity').value = 'critical';
+        document.getElementById('formType').value = 'bug-regression';
+        document.getElementById('formScope').value = '**';
+        document.getElementById('formWhy').value = '';
+        document.getElementById('formAntiPattern').value = '';
+        document.getElementById('formIsRegex').checked = false;
+        document.getElementById('formSacredAnchor').value = '';
+        document.getElementById('formSafeApproach').value = '';
+        delBtn.style.display = 'none';
+        document.getElementById('formTitle').focus();
+        return;
+      }
+
+      const rule = state.memories.find((m) => m.id === ruleId);
+      if (!rule) return;
+      document.getElementById('inspectorModeTitle').textContent = rule.id;
+      document.getElementById('formRuleId').value = rule.id;
+      document.getElementById('formTitle').value = rule.title || '';
+      document.getElementById('formSeverity').value = rule.severity || 'critical';
+      document.getElementById('formType').value = rule.type || 'bug-regression';
+      document.getElementById('formScope').value = (rule.scope || ['**']).join(', ');
+      document.getElementById('formWhy').value = rule.why || '';
+      document.getElementById('formAntiPattern').value = rule.antiPattern || '';
+      document.getElementById('formIsRegex').checked = Boolean(rule.antiPatternIsRegex);
+      document.getElementById('formSacredAnchor').value = rule.sacredAnchor || '';
+      document.getElementById('formSafeApproach').value = rule.safeApproach || '';
+      delBtn.style.display = 'inline-flex';
+    }
+
+    function closeInspector() {
+      state.selectedRuleId = null;
+      document.getElementById('rulesSplit').classList.remove('drawer-open');
+      renderRulesTable();
+    }
+
+    function renderDiffReportHtml(report) {
+      if (!report.violations || report.violations.length === 0) {
+        const touched =
+          report.scannedFiles && report.scannedFiles.length
+            ? `Scanned <code class="mono">${esc(report.scannedFiles.join(', '))}</code>.`
+            : 'Working tree clean (0 modified files).';
+        const reminders =
+          report.contextualReminders && report.contextualReminders.length
+            ? `<div style="margin-top:6px; color:var(--text-faint); font-size:12px;">Scoped notes (${report.contextualReminders.length}): ${report.contextualReminders
+                .map((r) => `<code class="mono">${esc(r.guardId)}</code> ${esc(r.title)}`)
+                .join(' · ')}</div>`
+            : '';
+        return `
+          <div class="pass-banner">
+            <span class="mono" style="color:var(--text-main); font-weight:500;">pass</span> — zero constraint violations. ${touched}
+            ${reminders}
+          </div>
+        `;
+      }
+
+      return report.violations
+        .map((v) => {
+          const isCrit = v.severity === 'critical';
+          const kindLabel =
+            v.kind === 'sacred-anchor-deleted'
+              ? 'removed required symbol'
+              : 'matched deny pattern';
+          const prefix = v.kind === 'sacred-anchor-deleted' ? '- ' : '+ ';
+          return `
+            <div class="diagnostic-card ${isCrit ? '' : 'warn'}">
+              <div class="diag-header">
+                <div>
+                  <span class="sev-label ${isCrit ? 'is-crit' : ''}">
+                    <span class="dot ${sevDotClass(v.severity)}"></span>
+                    <span>${shortSev(v.severity)}</span>
+                  </span>
+                  <strong style="margin-left:8px; font-weight:500;">${esc(v.title)}</strong>
+                  <span class="mono" style="color:var(--text-faint); font-size:11px; margin-left:6px;">[${esc(v.guardId)} · ${kindLabel}]</span>
+                </div>
+                <span class="diag-loc">${esc(v.file)}:${esc(v.lineNumber)}</span>
+              </div>
+              <div class="diag-code">${esc(prefix + v.snippet)}</div>
+              ${v.why ? `<div class="diag-meta">${esc(v.why)}</div>` : ''}
+              ${v.safeApproach ? `<div class="diag-fix"><span style="color:var(--text-faint);">use:</span> ${esc(v.safeApproach)}</div>` : ''}
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    async function runLiveCheck() {
+      switchView('workbench');
+      const pill = document.getElementById('liveCheckStatusPill');
+      pill.textContent = 'scanning';
+      try {
+        const res = await api('/api/check', { method: 'POST', body: '{}' });
+        pill.textContent = res.passed ? 'pass' : `${res.criticalCount} blocked`;
+        document.getElementById('liveCheckOutput').innerHTML = renderDiffReportHtml(res);
+        await refreshOverview();
+      } catch (err) {
+        showToast(`Error: ${err.message}`);
+      }
+    }
+
+    async function runSimulation() {
+      const filePath = document.getElementById('simFilePath').value.trim();
+      const beforeContent = document.getElementById('simBefore').value;
+      const afterContent = document.getElementById('simAfter').value;
+      try {
+        const res = await api('/api/simulate', {
+          method: 'POST',
+          body: JSON.stringify({ filePath, beforeContent, afterContent, recordHit: true }),
+        });
+        document.getElementById('simResultContainer').innerHTML = renderDiffReportHtml(res);
+        await refreshOverview();
+      } catch (err) {
+        showToast(`Simulation failed: ${err.message}`);
+      }
+    }
+
+    async function runBriefPreview() {
+      const filesRaw = document.getElementById('briefFilesInput').value.trim();
+      document.getElementById('briefCliCmd').textContent =
+        `node bin/recallguard.mjs brief ${filesRaw || ''}`.trim();
+      try {
+        const res = await api('/api/brief', {
+          method: 'POST',
+          body: JSON.stringify({ files: filesRaw, recordEvent: false }),
+        });
+        document.getElementById('briefMatchedStat').textContent = `${res.matchedCount} / ${res.totalActiveCount}`;
+        document.getElementById('briefTokensStat').textContent = `${res.briefTokens} tok`;
+        document.getElementById('briefSavingsStat').textContent = `-${res.savingsPct}% (${res.savedTokens} tok)`;
+        document.getElementById('briefSavingsBar').style.width = `${res.savingsPct}%`;
+        document.getElementById('briefMarkdownOut').textContent = res.markdown;
+      } catch (err) {
+        showToast(`Brief error: ${err.message}`);
+      }
+    }
+
+    async function scanGitLog(apply = false) {
+      const label = document.getElementById('minerStatusLabel');
+      label.textContent = apply ? 'importing...' : 'scanning...';
+      try {
+        const res = await api('/api/mine', {
+          method: 'POST',
+          body: JSON.stringify({ limit: 50, apply }),
+        });
+        state.minedCandidates = res.candidates || [];
+        const wrap = document.getElementById('minerTableWrap');
+        if (!res.hasGit) {
+          label.textContent = 'no .git';
+          wrap.innerHTML = `<div class="empty-state">No Git repository initialized in this workspace.</div>`;
+          return;
+        }
+        label.textContent = `${state.minedCandidates.length} matched`;
+        if (state.minedCandidates.length === 0) {
+          wrap.innerHTML = `<div class="empty-state">No historical fix or revert commits matched in recent git log.</div>`;
+          return;
+        }
+
+        wrap.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:90px;">Commit</th>
+                <th style="width:95px;">Date</th>
+                <th>Subject &amp; Removed Line</th>
+                <th style="width:190px;">Files</th>
+                <th style="width:110px; text-align:right;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.minedCandidates
+                .map(
+                  (c, idx) => `
+                <tr>
+                  <td class="mono" style="color:var(--text-main);">${esc(c.commit)}</td>
+                  <td class="mono" style="color:var(--text-faint);">${esc(c.date)}</td>
+                  <td>
+                    <div class="rule-title-cell">${esc(c.title)}</div>
+                    ${
+                      c.antiPattern
+                        ? `<div class="mono" style="font-size:11px; color:var(--text-secondary); margin-top:3px;">- ${esc(c.antiPattern)}</div>`
+                        : ''
+                    }
+                  </td>
+                  <td class="mono" style="font-size:11px; color:var(--text-secondary);">${esc(c.scope.join(', '))}</td>
+                  <td style="text-align:right;">
+                    ${
+                      c.alreadyImported
+                        ? `<span class="tag-neutral">imported</span>`
+                        : `<button class="btn btn-quiet" data-import-idx="${idx}">Import</button>`
+                    }
+                  </td>
+                </tr>
+              `
+                )
+                .join('')}
+            </tbody>
+          </table>
+        `;
+
+        wrap.querySelectorAll('button[data-import-idx]').forEach((btn) => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const c = state.minedCandidates[Number(btn.dataset.importIdx)];
+            await api('/api/memories', {
+              method: 'POST',
+              body: JSON.stringify({
+                type: c.type,
+                severity: c.severity,
+                title: c.title,
+                why: c.why,
+                safeApproach: c.safeApproach,
+                scope: c.scope,
+                antiPattern: c.antiPattern,
+                sourceCommit: c.commit,
+                tags: ['git-mined'],
+              }),
+            });
+            showToast(`Imported ${c.commit}`);
+            await refreshOverview();
+            await scanGitLog(false);
+          });
+        });
+
+        if (apply) {
+          showToast(`Imported ${res.importedCount} rule(s)`);
+          await refreshOverview();
+        }
+      } catch (err) {
+        showToast(`Git miner error: ${err.message}`);
+      }
+    }
+
+    function renderDiagnostics(doctor, events) {
+      const pill = document.getElementById('doctorScorePill');
+      pill.textContent = `${doctor.healthScore}/100`;
+
+      const body = document.getElementById('doctorIssuesBody');
+      if (!doctor.issues || doctor.issues.length === 0) {
+        body.innerHTML = `<span class="mono" style="color:var(--text-main);">ok</span> <span style="color:var(--text-secondary);">— all concrete file paths exist on disk, required symbols verified across ${doctor.workspaceFilesCount} indexed files, and regex syntax valid.</span>`;
+      } else {
+        body.innerHTML = doctor.issues
+          .map(
+            (i) => `
+          <div style="padding:7px 10px; border:1px solid var(--border); margin-bottom:6px; display:flex; justify-content:space-between; gap:10px;">
+            <div>
+              <span class="sev-label">
+                <span class="dot ${i.severity === 'error' ? 'dot-crit' : 'dot-warn'}"></span>
+                <span>${esc(i.severity)}</span>
+              </span>
+              <strong style="margin-left:8px; font-weight:500;">${esc(i.title)}</strong>
+              <span style="color:var(--text-secondary); margin-left:6px;">${esc(i.message)}</span>
+            </div>
+            ${i.guardId ? `<span class="mono" style="color:var(--text-faint);">${esc(i.guardId)}</span>` : ''}
+          </div>
+        `
+          )
+          .join('');
+      }
+
+      document.getElementById('eventsCountLabel').textContent = `${(events || []).length} recent`;
+      const evBody = document.getElementById('eventsTableBody');
+      if (!events || events.length === 0) {
+        evBody.innerHTML = `<tr><td colspan="3" class="empty-state">No events recorded yet.</td></tr>`;
+      } else {
+        evBody.innerHTML = events
+          .map((ev) => {
+            const ts = (ev.timestamp || '').replace('T', ' ').slice(0, 19);
+            const dotCls = ev.type.includes('blocked')
+              ? 'dot-crit'
+              : ev.type.includes('passed')
+              ? 'dot-clean'
+              : 'dot-info';
+            let detail = '';
+            if (ev.title) detail = `${ev.guardId || ''} — ${ev.title}`;
+            else if (ev.violations && ev.violations.length) {
+              detail = ev.violations.map((v) => `${v.file} (${v.guardId}: ${v.title})`).join('; ');
+            } else if (ev.targets) {
+              detail = `targets: ${ev.targets.join(', ')} (${ev.matchedCount} rules, -${ev.savedTokens} tok)`;
+            } else {
+              detail = JSON.stringify(ev);
+            }
+            return `
+              <tr>
+                <td class="mono" style="font-size:11.5px; color:var(--text-faint);">${esc(ts)}</td>
+                <td>
+                  <span class="sev-label">
+                    <span class="dot ${dotCls}"></span>
+                    <span>${esc(ev.type)}</span>
+                  </span>
+                </td>
+                <td class="mono" style="font-size:11.5px; color:var(--text-secondary);">${esc(detail)}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+    }
+
+    async function refreshOverview() {
+      state.overview = await api('/api/overview');
+      renderOverview();
+    }
+
+    // Wire UI Events
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    document.getElementById('ruleFilterInput').addEventListener('input', renderRulesTable);
+    document.getElementById('ruleSeverityFilter').addEventListener('change', renderRulesTable);
+
+    document.getElementById('btnNewRule').addEventListener('click', () => {
+      switchView('rules');
+      openRuleEditor(null);
+    });
+    document.getElementById('btnCloseInspector').addEventListener('click', closeInspector);
+
+    document.getElementById('ruleForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('formRuleId').value;
+      const payload = {
+        title: document.getElementById('formTitle').value.trim(),
+        severity: document.getElementById('formSeverity').value,
+        type: document.getElementById('formType').value,
+        scope: document.getElementById('formScope').value,
+        why: document.getElementById('formWhy').value.trim(),
+        antiPattern: document.getElementById('formAntiPattern').value,
+        antiPatternIsRegex: document.getElementById('formIsRegex').checked,
+        sacredAnchor: document.getElementById('formSacredAnchor').value,
+        safeApproach: document.getElementById('formSafeApproach').value.trim(),
+      };
+      try {
+        if (id) {
+          await api(`/api/memories/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+          });
+          showToast(`Updated ${id}`);
+        } else {
+          const created = await api('/api/memories', {
+            method: 'POST',
+            body: JSON.stringify(payload),
+          });
+          state.selectedRuleId = created.memory.id;
+          showToast(`Created ${created.memory.id}`);
+        }
+        await refreshOverview();
+      } catch (err) {
+        showToast(`Save failed: ${err.message}`);
+      }
+    });
+
+    document.getElementById('btnDeleteRule').addEventListener('click', async () => {
+      const id = document.getElementById('formRuleId').value;
+      if (!id) return;
+      await api(`/api/memories/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      showToast(`Deleted ${id}`);
+      closeInspector();
+      await refreshOverview();
+    });
+
+    document.getElementById('btnQuickCheck').addEventListener('click', runLiveCheck);
+    document.getElementById('btnRunLiveGitCheck').addEventListener('click', runLiveCheck);
+    document.getElementById('btnRunSimulation').addEventListener('click', runSimulation);
+
+    document.querySelectorAll('button[data-fixture]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const f = FIXTURES[btn.dataset.fixture];
+        if (!f) return;
+        document.getElementById('simFilePath').value = f.filePath;
+        document.getElementById('simBefore').value = f.before;
+        document.getElementById('simAfter').value = f.after;
+        runSimulation();
+      });
+    });
+
+    document.getElementById('btnCompileBrief').addEventListener('click', runBriefPreview);
+    document.getElementById('briefFilesInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runBriefPreview();
+    });
+    document.getElementById('btnCopyBrief').addEventListener('click', async () => {
+      const txt = document.getElementById('briefMarkdownOut').textContent;
+      await navigator.clipboard.writeText(txt);
+      showToast('Copied to clipboard');
+    });
+
+    document.getElementById('btnScanGitHistory').addEventListener('click', () => scanGitLog(false));
+    document.getElementById('btnImportAllMined').addEventListener('click', () => scanGitLog(true));
+
+    document.getElementById('btnRunDoctor').addEventListener('click', async () => {
+      await refreshOverview();
+      showToast('Diagnostics updated');
+    });
+
+    document.getElementById('btnInstallHook').addEventListener('click', async () => {
+      try {
+        const res = await api('/api/install-hook', { method: 'POST', body: '{}' });
+        showToast(`Installed ${res.hookPath}`);
+        await refreshOverview();
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    document.getElementById('btnSeedStarter').addEventListener('click', async () => {
+      const res = await api('/api/seed-demo', { method: 'POST', body: '{}' });
+      showToast(`Loaded ${res.added} starter rule(s)`);
+      await refreshOverview();
+    });
+
+    // Theme switcher (Carbon / Paper)
+    const themeBtn = document.getElementById('btnThemeToggle');
+    const savedTheme = localStorage.getItem('rg_theme') || 'carbon';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    themeBtn.textContent = savedTheme;
+
+    themeBtn.addEventListener('click', () => {
+      const curr = document.documentElement.getAttribute('data-theme');
+      const next = curr === 'carbon' ? 'paper' : 'carbon';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('rg_theme', next);
+      themeBtn.textContent = next;
+    });
+
+    // Global keyboard shortcuts (disabled when typing in inputs)
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      const isInput = ['INPUT', 'TEXTAREA', 'SELECT'].includes(tag);
+
+      if (e.key === 'Escape') {
+        if (isInput) e.target.blur();
+        else closeInspector();
+        return;
+      }
+      if (isInput) return;
+
+      if (e.key === '/') {
+        e.preventDefault();
+        switchView('rules');
+        document.getElementById('ruleFilterInput').focus();
+      } else if (e.key === 'n') {
+        e.preventDefault();
+        switchView('rules');
+        openRuleEditor(null);
+      } else if (e.key === 'c') {
+        e.preventDefault();
+        runLiveCheck();
+      } else if (e.key === '1') switchView('rules');
+      else if (e.key === '2') switchView('workbench');
+      else if (e.key === '3') switchView('brief');
+      else if (e.key === '4') switchView('miner');
+      else if (e.key === '5') switchView('diagnostics');
+    });
+
+    refreshOverview();
+  </script>
+</body>
+</html>
